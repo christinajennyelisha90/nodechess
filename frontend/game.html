@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>NodeChess Game</title>
+
+<link rel="stylesheet" href="game.css">
+
+<link
+rel="stylesheet"
+href="libs/chessboard.min.css"
+>
+
+<link
+rel="stylesheet"
+href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+>
+
+</head>
+
+<body>
+
+<div class="game-container">
+
+  <!-- LEFT -->
+  <div class="left-side">
+
+    <!-- ENEMY -->
+    <div class="player-card">
+
+      <div class="player-info">
+
+        <div class="avatar">
+          <i class="fa-solid fa-user"></i>
+        </div>
+
+        <div>
+
+          <div class="name" id="enemyName">
+            Opponent
+          </div>
+
+          <div class="color">
+            Black
+          </div>
+
+        </div>
+
+      </div>
+
+      <div class="timer" id="blackTimer">
+        10:00
+      </div>
+
+    </div>
+
+
+
+    <!-- BOARD -->
+    <div class="board-wrapper">
+
+      <div id="board"></div>
+
+    </div>
+
+
+
+    <!-- PLAYER -->
+    <div class="player-card">
+
+      <div class="player-info">
+
+        <div class="avatar">
+          <i class="fa-solid fa-user"></i>
+        </div>
+
+        <div>
+
+          <div class="name" id="yourName">
+            Player
+          </div>
+
+          <div class="color">
+            White
+          </div>
+
+        </div>
+
+      </div>
+
+      <div class="timer" id="whiteTimer">
+        10:00
+      </div>
+
+    </div>
+
+
+
+    <!-- TURN -->
+    <div class="turn-box" id="turnBox">
+      Your Turn
+    </div>
+
+  </div>
+
+
+
+  <!-- CHAT -->
+  <div class="chat-side">
+
+    <div class="chat-title">
+      Game Chat
+    </div>
+
+    <div class="chat-messages" id="chatMessages">
+
+      <div class="empty-chat">
+        No messages yet
+      </div>
+
+    </div>
+
+    <div class="chat-input">
+
+      <input
+      type="text"
+      id="chatInput"
+      placeholder="Type a message..."
+      >
+
+      <button id="sendBtn">
+
+        <i class="fa-solid fa-paper-plane"></i>
+
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+
+
+
+<!-- JQUERY -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+<!-- SOCKET -->
+<script src="/socket.io/socket.io.js"></script>
+
+<!-- LOCAL LIBS -->
+<script src="libs/chess.min.js"></script>
+
+<script src="libs/chessboard.min.js"></script>
+
+<script>
+
+const socket = io();
+
+const room =
+localStorage.getItem("room") || "room1";
+
+const opponent =
+localStorage.getItem("opponent") || "Opponent";
+
+const currentUser =
+localStorage.getItem("user") || "Player";
+
+
+
+// PLAYER NAMES
+
+document.getElementById(
+"enemyName"
+).innerText = opponent;
+
+document.getElementById(
+"yourName"
+).innerText = currentUser;
+
+
+
+// CHESS ENGINE
+
+const game = new Chess();
+
+
+
+// CREATE BOARD
+
+const board = Chessboard("board",{
+
+draggable:true,
+
+position:"start",
+
+onDrop:onDrop
+
+});
+
+
+
+// START BOARD
+
+board.start();
+
+
+
+// JOIN ROOM
+
+socket.emit("joinGame",{
+
+room
+
+});
+
+
+
+// MOVE
+
+function onDrop(source,target){
+
+const move = game.move({
+
+from:source,
+to:target,
+promotion:"q"
+
+});
+
+if(move === null){
+
+return "snapback";
+
+}
+
+
+
+// UPDATE LOCAL BOARD
+
+board.position(game.fen());
+
+
+
+// SEND MOVE
+
+socket.emit("move",{
+
+room,
+fen:game.fen()
+
+});
+
+}
+
+
+
+// RECEIVE MOVE
+
+socket.on("updateBoard",({
+
+fen
+
+})=>{
+
+game.load(fen);
+
+board.position(fen);
+
+});
+
+
+
+// TIMER
+
+let whiteTime = 600;
+let blackTime = 600;
+
+setInterval(()=>{
+
+whiteTime--;
+
+document.getElementById(
+"whiteTimer"
+).innerText =
+formatTime(whiteTime);
+
+if(whiteTime <= 0){
+
+alert("White Lose By Timeout");
+
+}
+
+},1000);
+
+
+
+function formatTime(time){
+
+const minutes =
+Math.floor(time/60);
+
+const seconds =
+time%60;
+
+return `${minutes}:${
+seconds < 10
+? "0"+seconds
+: seconds
+}`;
+
+}
+
+
+
+// CHAT
+
+document.getElementById(
+"sendBtn"
+).onclick = ()=>{
+
+const input =
+document.getElementById(
+"chatInput"
+);
+
+const message =
+input.value;
+
+if(message === "") return;
+
+socket.emit("chatMessage",{
+
+room,
+user:currentUser,
+message
+
+});
+
+input.value = "";
+
+};
+
+
+
+socket.on("chatMessage",(data)=>{
+
+const box =
+document.getElementById(
+"chatMessages"
+);
+
+box.innerHTML += `
+
+<div class="message">
+
+<b>${data.user}</b><br>
+
+${data.message}
+
+</div>
+
+`;
+
+box.scrollTop =
+box.scrollHeight;
+
+});
+
+</script>
+
+</body>
+</html>

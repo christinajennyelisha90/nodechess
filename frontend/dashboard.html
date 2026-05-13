@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NodeChess Dashboard</title>
+
+  <link rel="stylesheet" href="dashboard.css">
+
+  <!-- ICON -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<div class="navbar">
+
+  <div class="logo">
+    ♔ NodeChess
+  </div>
+
+  <div class="nav-user">
+
+    <span id="navUser"></span>
+
+    <div class="logout-btn" onclick="logout()">
+      <i class="fa-solid fa-right-from-bracket"></i>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- PROFILE -->
+  <div class="profile">
+
+    <div class="profile-top">
+
+      <div class="avatar">
+        <i class="fa-solid fa-user"></i>
+      </div>
+
+      <h2 id="username"></h2>
+
+      <p class="player-id" id="rankText">
+      Bronze Rank
+      </p>
+
+    </div>
+
+    <div class="stats">
+
+      <div class="stat">
+
+        <div class="stat-left">
+          <i class="fa-solid fa-trophy"></i>
+          <span>Trophies</span>
+        </div>
+
+        <span id="trophies" class="trophy-count"></span>
+
+      </div>
+
+      <div class="stat">
+
+        <div class="stat-left">
+          <i class="fa-solid fa-gamepad"></i>
+          <span>Matches</span>
+        </div>
+
+        <span id="matches"></span>
+
+      </div>
+
+      <div class="stat">
+
+        <div class="stat-left">
+          <i class="fa-solid fa-check"></i>
+          <span>Wins</span>
+        </div>
+
+        <span id="wins" class="win"></span>
+
+      </div>
+
+      <div class="stat">
+
+        <div class="stat-left">
+          <i class="fa-solid fa-xmark"></i>
+          <span>Losses</span>
+        </div>
+
+        <span id="losses" class="loss"></span>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <div class="content-title">
+      Choose Your Game
+    </div>
+
+    <!-- CARDS -->
+    <div class="cards">
+
+      <!-- PLAY -->
+      <div class="card active" onclick="openPvP()">
+
+        <div class="icon-circle">
+          <i class="fa-solid fa-chess-king"></i>
+        </div>
+
+        <h3>Play</h3>
+
+        <p>
+          Challenge players online
+        </p>
+
+      </div>
+
+      <!-- REMATCH -->
+      <div class="card">
+
+        <div class="icon-circle">
+          <i class="fa-solid fa-clock-rotate-left"></i>
+        </div>
+
+        <h3>Rematch</h3>
+
+        <p>
+          Continue saved games
+        </p>
+
+      </div>
+
+      <!-- BOT -->
+      <div class="card">
+
+        <div class="icon-circle">
+          <i class="fa-solid fa-robot"></i>
+        </div>
+
+        <h3>Play Bot</h3>
+
+        <p>
+          Practice with AI
+        </p>
+
+      </div>
+
+    </div>
+
+    <!-- RECENT -->
+    <div class="recent">
+
+      <div class="recent-title">
+        Recent Games
+      </div>
+
+      <div id="games"></div>
+
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+
+const username = localStorage.getItem("user");
+
+if(!username){
+  window.location.href = "login.html";
+}
+
+document.getElementById("navUser").innerText = username;
+
+async function loadProfile(){
+
+  const res = await fetch(`/api/auth/profile/${username}`);
+  const data = await res.json();
+
+  const user = data.user;
+
+  document.getElementById("username").innerText = user.username;
+  document.getElementById("trophies").innerText = user.trophies;
+  document.getElementById("matches").innerText = user.totalMatches;
+  document.getElementById("wins").innerText = user.wins;
+  document.getElementById("losses").innerText = user.losses;
+  // TROPHY RANK SYSTEM
+
+const trophy = user.trophies;
+
+let rank = "Bronze Rank";
+
+if(trophy >= 1500){
+  rank = "Diamond Rank";
+}
+else if(trophy >= 1400){
+  rank = "Platinum Rank";
+}
+else if(trophy >= 1300){
+  rank = "Gold Rank";
+}
+else if(trophy >= 1250){
+  rank = "Silver Rank";
+}
+
+document.getElementById("rankText").innerText = rank;
+  const gamesDiv = document.getElementById("games");
+
+  gamesDiv.innerHTML = "";
+
+  data.games.forEach(game => {
+
+    gamesDiv.innerHTML += `
+    
+      <div class="game">
+
+        <div class="game-player">
+
+          <i class="fa-solid fa-user"></i>
+
+          <span>${game.opponent}</span>
+
+        </div>
+
+        <div class="${game.result === "Win" ? "win" : "loss"}">
+
+          ${game.result}
+
+        </div>
+
+      </div>
+
+    `;
+
+  });
+
+}
+
+function logout(){
+
+  localStorage.removeItem("user");
+
+  window.location.href = "login.html";
+
+}
+
+loadProfile();
+
+function openPvP(){
+
+  window.location.href = "pvp.html";
+
+}
+
+</script>
+
+</body>
+</html>

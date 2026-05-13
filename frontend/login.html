@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>NodeChess Login</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="logo">
+  <h1>♔ NodeChess</h1>
+  <p>Master the game of kings</p>
+</div>
+
+<div class="container">
+  <h2>Login</h2>
+
+  <div class="input-group">
+    <label>Username</label>
+    <input type="text" id="username" placeholder="Enter your username">
+  </div>
+
+  <div class="input-group">
+    <label>Password</label>
+    <input type="password" id="password" placeholder="Enter your password">
+  </div>
+
+  <button onclick="login()">Login</button>
+
+  <div class="link">
+    <a href="register.html">Create new account</a>
+  </div>
+</div>
+
+<script>
+async function login() {
+  const username = document.getElementById("username").value;
+  const password = document.getElementById("password").value;
+
+  const res = await fetch("/api/auth/login", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({username,password})
+  });
+
+  const data = await res.json();
+
+  if(res.ok){
+    localStorage.setItem("user", username);
+    window.location.href="dashboard.html";
+  } else {
+    alert(data.msg);
+  }
+}
+</script>
+
+</body>
+</html>

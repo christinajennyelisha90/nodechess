@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Register</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="logo">
+  <h1>♔ NodeChess</h1>
+  <p>Create your account</p>
+</div>
+
+<div class="container">
+  <h2>Register</h2>
+
+  <div class="input-group">
+    <label>Username</label>
+    <input type="text" id="username">
+  </div>
+
+  <div class="input-group">
+    <label>Password</label>
+    <input type="password" id="password">
+  </div>
+
+  <button onclick="register()">Register</button>
+
+  <div class="link">
+    <a href="login.html">Back to login</a>
+  </div>
+</div>
+
+<script>
+async function register(){
+  const username = document.getElementById("username").value;
+  const password = document.getElementById("password").value;
+
+  const res = await fetch("/api/auth/register", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({username,password})
+  });
+
+  if(res.ok){
+    window.location.href="login.html";
+  }
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>NodeChess PvP Lobby</title>
+
+<link rel="stylesheet" href="pvp.css">
+
+<link
+href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+rel="stylesheet"
+>
+
+</head>
+
+<body>
+
+<!-- TOPBAR -->
+
+<div class="topbar">
+
+  <div class="left-top">
+
+    <div
+    class="back-btn"
+    onclick="backDashboard()"
+    >
+      ← Back
+    </div>
+
+    <div class="title">
+
+      <i class="fa-solid fa-users"></i>
+
+      PvP Lobby
+
+    </div>
+
+  </div>
+
+</div>
+
+
+
+
+
+<!-- MAIN -->
+
+<div class="main">
+
+  <!-- LEFT -->
+
+  <div class="left-panel">
+
+    <div class="box">
+
+      <h2>Find Opponent</h2>
+
+
+
+      <!-- SEARCH -->
+
+      <div
+      class="search-box"
+      id="searchBtn"
+      onclick="toggleSearch()"
+      >
+
+        <i
+        class="fa-solid fa-magnifying-glass"
+        id="searchIcon"
+        ></i>
+
+        <span id="searchText">
+
+          Find Match
+
+        </span>
+
+      </div>
+
+
+
+      <!-- OR -->
+
+      <div class="or-line">
+
+        <div class="line"></div>
+
+        <span>or</span>
+
+        <div class="line"></div>
+
+      </div>
+
+
+
+      <!-- INVITE -->
+
+      <div class="invite-section">
+
+        <label>Invite Friend</label>
+
+        <div class="invite-input">
+
+          <input
+          type="text"
+          id="inviteInput"
+          placeholder="Enter friend's username"
+          >
+
+          <button onclick="sendInvite()">
+            Invite
+          </button>
+
+        </div>
+
+      </div>
+
+
+
+      <!-- PLAYERS -->
+
+      <div class="players-section">
+
+        <h3>Available Players</h3>
+
+        <div id="players"></div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+
+
+
+
+  <!-- RIGHT -->
+
+  <div class="right-panel">
+
+    <!-- FRIENDS -->
+
+    <div class="box">
+
+      <h2>Online Friends</h2>
+
+      <div id="friends">
+
+        <div class="empty">
+
+          No friends online
+
+        </div>
+
+      </div>
+
+    </div>
+
+
+
+    <!-- PENDING -->
+
+    <div class="box">
+
+      <h2>Pending Invites</h2>
+
+      <div id="pending"></div>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+
+
+
+<!-- SOCKET -->
+
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+
+
+
+
+
+<script>
+
+const currentUser =
+localStorage.getItem("user");
+
+
+
+// SOCKET
+
+const socket = io(
+"http://172.27.68.38:5000"
+);
+
+
+
+// REGISTER USER
+
+socket.emit("registerUser",{
+
+username:currentUser
+
+});
+
+
+
+
+
+// ================= SEARCH STATE =================
+
+let searching = false;
+
+
+
+
+
+// ================= TOGGLE SEARCH =================
+
+function toggleSearch(){
+
+if(!searching){
+
+startSearch();
+
+}
+
+else{
+
+cancelSearch();
+
+}
+
+}
+
+
+
+
+
+// ================= START SEARCH =================
+
+function startSearch(){
+
+searching = true;
+
+
+
+document.getElementById(
+"searchText"
+).innerText =
+"Searching...";
+
+
+
+document.getElementById(
+"searchIcon"
+).className =
+"fa-solid fa-spinner fa-spin";
+
+
+
+socket.emit("findMatch",{
+
+username:currentUser
+
+});
+
+}
+
+
+
+
+
+// ================= CANCEL SEARCH =================
+
+function cancelSearch(){
+
+searching = false;
+
+
+
+document.getElementById(
+"searchText"
+).innerText =
+"Find Match";
+
+
+
+document.getElementById(
+"searchIcon"
+).className =
+"fa-solid fa-magnifying-glass";
+
+
+
+socket.emit("cancelSearch",{
+
+username:currentUser
+
+});
+
+}
+
+
+
+
+
+// ================= MATCH FOUND =================
+
+socket.on("matchFound",({
+
+room,
+opponent
+
+})=>{
+
+searching = false;
+
+
+
+localStorage.setItem(
+"room",
+room
+);
+
+localStorage.setItem(
+"opponent",
+opponent
+);
+
+
+
+window.location.href =
+"game.html";
+
+});
+
+
+
+
+
+// ================= LOAD PLAYERS =================
+
+async function loadPlayers(){
+
+try{
+
+const res = await fetch(
+
+"/api/pvp/players/" + currentUser
+
+);
+
+const players =
+await res.json();
+
+const playersDiv =
+document.getElementById(
+"players"
+);
+
+playersDiv.innerHTML = "";
+
+
+
+if(players.length === 0){
+
+playersDiv.innerHTML = `
+
+<div class="empty">
+
+No players online
+
+</div>
+
+`;
+
+return;
+
+}
+
+
+
+players.forEach(player=>{
+
+playersDiv.innerHTML += `
+
+<div class="player-card">
+
+<div class="player-left">
+
+<div class="player-icon">
+
+<i class="fa-solid fa-user"></i>
+
+</div>
+
+<div>
+
+<div class="player-name">
+
+${player.username}
+
+</div>
+
+<div class="player-rating">
+
+Trophy: ${player.trophies}
+
+</div>
+
+</div>
+
+</div>
+
+<button
+class="challenge-btn"
+onclick="challengePlayer('${player.username}')"
+>
+
+Challenge
+
+</button>
+
+</div>
+
+`;
+
+});
+
+}
+
+catch(err){
+
+console.log(err);
+
+}
+
+}
+
+
+
+
+
+// ================= LOAD PENDING =================
+
+async function loadPending(){
+
+try{
+
+const res = await fetch(
+
+"/api/pvp/pending/" + currentUser
+
+);
+
+const pending =
+await res.json();
+
+const pendingDiv =
+document.getElementById(
+"pending"
+);
+
+pendingDiv.innerHTML = "";
+
+
+
+if(pending.length === 0){
+
+pendingDiv.innerHTML = `
+
+<div class="empty">
+
+No pending invites
+
+</div>
+
+`;
+
+return;
+
+}
+
+
+
+pending.forEach(invite=>{
+
+pendingDiv.innerHTML += `
+
+<div class="pending-item">
+
+<span>${invite.from}</span>
+
+<div class="pending-actions">
+
+<i
+class="fa-solid fa-check accept"
+onclick="acceptInvite('${invite.from}')"
+></i>
+
+<i
+class="fa-solid fa-xmark reject"
+onclick="rejectInvite('${invite.from}')"
+></i>
+
+</div>
+
+</div>
+
+`;
+
+});
+
+}
+
+catch(err){
+
+console.log(err);
+
+}
+
+}
+
+
+
+
+
+// ================= SEND INVITE =================
+
+async function sendInvite(){
+
+const input =
+document.getElementById(
+"inviteInput"
+);
+
+const username =
+input.value.trim();
+
+if(username === "") return;
+
+
+
+try{
+
+const res = await fetch(
+
+"/api/pvp/invite",
+
+{
+
+method:"POST",
+
+headers:{
+"Content-Type":"application/json"
+},
+
+body:JSON.stringify({
+
+from:currentUser,
+to:username
+
+})
+
+}
+
+);
+
+
+
+const data =
+await res.json();
+
+alert(data.msg);
+
+input.value = "";
+
+loadPending();
+
+}
+
+catch(err){
+
+console.log(err);
+
+}
+
+}
+
+
+
+
+
+// ================= ACCEPT INVITE =================
+
+async function acceptInvite(from){
+
+try{
+
+await fetch(
+
+"/api/pvp/invite",
+
+{
+
+method:"DELETE",
+
+headers:{
+"Content-Type":"application/json"
+},
+
+body:JSON.stringify({
+
+from,
+to:currentUser
+
+})
+
+}
+
+);
+
+
+
+const room =
+"room_" + Date.now();
+
+
+
+localStorage.setItem(
+"room",
+room
+);
+
+localStorage.setItem(
+"opponent",
+from
+);
+
+
+
+window.location.href =
+"game.html";
+
+}
+
+catch(err){
+
+console.log(err);
+
+}
+
+}
+
+
+
+
+
+// ================= REJECT INVITE =================
+
+async function rejectInvite(from){
+
+try{
+
+await fetch(
+
+"/api/pvp/invite",
+
+{
+
+method:"DELETE",
+
+headers:{
+"Content-Type":"application/json"
+},
+
+body:JSON.stringify({
+
+from,
+to:currentUser
+
+})
+
+}
+
+);
+
+
+
+loadPending();
+
+}
+
+catch(err){
+
+console.log(err);
+
+}
+
+}
+
+
+
+
+
+// ================= CHALLENGE PLAYER =================
+
+function challengePlayer(username){
+
+const room =
+"room_" + Date.now();
+
+
+
+localStorage.setItem(
+"room",
+room
+);
+
+localStorage.setItem(
+"opponent",
+username
+);
+
+
+
+window.location.href =
+"game.html";
+
+}
+
+
+
+
+
+// ================= BACK =================
+
+function backDashboard(){
+
+window.location.href =
+"dashboard.html";
+
+}
+
+
+
+
+
+// ================= AUTO REFRESH =================
+
+setInterval(()=>{
+
+loadPlayers();
+
+loadPending();
+
+},3000);
+
+
+
+
+
+// ================= START =================
+
+loadPlayers();
+
+loadPending();
+
+</script>
+
+</body>
+</html>
